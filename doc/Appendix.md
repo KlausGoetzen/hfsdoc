@@ -95,6 +95,9 @@ where `<postfix>` encodes the information, e.g. the momentum `px` or muon pid `p
 | vqa                            | sum distances of tracks to vertex       | cand + vtx            |
 | pide, pidmu, pidpi, pidk, pidp | PID probabilities (e, mu, pi, K, p)     | cand + pid            |
 | \<PID detector names\>         | raw PID detector responses (micro info) | cand + micro          |
+| \<Detector names\>hx, hy, hz   | detector hit position                   | cand + hit            |
+| \<Detector names\>hlen         | detector hit path length                | cand + hit            |
+| \<Detector names\>htht, hphi   | detector hit direction                  | cand + hit            |
 | t..m                           | true mass of particle                   | cand + truth          |
 | t..px, t..py, t..pz, t..e      | true 4-vector components                | cand + truth          |
 | t..p, t..pt                    | true (transverse) momentum              | cand + truth          |

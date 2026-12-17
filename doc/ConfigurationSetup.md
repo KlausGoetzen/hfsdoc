@@ -23,31 +23,31 @@ License: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
 * [Code](Code.md)
 * [Getting Started](GettingStarted.md)
 * [Configuration Setup](ConfigurationSetup.md)
-   + [INC - Include Another Config File](#inc---include-another-config-file)
-   + [OPT - General Options](#opt---general-options)
-   + [ADD - Particle Database Manipulation](#add---particle-database-manipulation)
-   + [GEN - Event Generation/Input](#gen---event-generationinput)
-     - [EvtGen Reader (evtreader)](#evtgen-reader-evtreader)
-     - [TParticle Reader (partreader)](#tparticle-reader-partreader)
-     - [Box Generator (box)](#box-generator-box)
-     - [PhaseSpace Generator (phsp)](#phasespace-generator-phsp)
-   + [Detector Basics](#detector-basics)
-     - [Spatial Acceptance](#spatial-acceptance)
-     - [Detection Efficiency](#detection-efficiency)
-     - [Resolution](#resolution)
-   + [TRK - Tracking Detectors](#trk---tracking-detectors)
-   + [EMC - Photon Detectors](#emc---photon-detectors)
-   + [PID - Particle Identification Detectors](#pid---particle-identification-detectors)
-   + [REC - REC - Reconstruction/Analysis](#rec---reconstructionanalysis)
-     - [Combinatorics](#combinatorics)
-     - [Selection](#selection)
-     - [Adding Lists](#adding-lists)
-     - [Storage](#storage)
-     - [Extra Variables](#extra-variables)
-   + [HIST - Live Histograms](#hist---live-histograms)
-     - [Overlaying Histograms](#overlaying-histograms)
-     - [Lorentz Vector Expansion](#lorentz-vector-expansion)
-   + [Using Variables](#using-variables)
+  + [INC - Include Another Config File](#inc---include-another-config-file)
+  + [OPT - General Options](#opt---general-options)
+  + [ADD - Particle Database Manipulation](#add---particle-database-manipulation)
+  + [GEN - Event Generation/Input](#gen---event-generationinput)
+    - [EvtGen Reader (evtreader)](#evtgen-reader-evtreader)
+    - [TParticle Reader (partreader)](#tparticle-reader-partreader)
+    - [Box Generator (box)](#box-generator-box)
+    - [PhaseSpace Generator (phsp)](#phasespace-generator-phsp)
+  + [Detector Basics](#detector-basics)
+    - [Spatial Acceptance](#spatial-acceptance)
+    - [Detection Efficiency](#detection-efficiency)
+    - [Resolution](#resolution)
+  + [TRK - Tracking Detectors](#trk---tracking-detectors)
+  + [EMC - Photon Detectors](#emc---photon-detectors)
+  + [PID - Particle Identification Detectors](#pid---particle-identification-detectors)
+  + [REC - REC - Reconstruction/Analysis](#rec---reconstructionanalysis)
+    - [Combinatorics](#combinatorics)
+    - [Selection](#selection)
+    - [Adding Lists](#adding-lists)
+    - [Storage](#storage)
+    - [Extra Variables](#extra-variables)
+  + [HIST - Live Histograms](#hist---live-histograms)
+    - [Overlaying Histograms](#overlaying-histograms)
+    - [Lorentz Vector Expansion](#lorentz-vector-expansion)
+  + [Using Variables](#using-variables)
 * [Running on Virgo](Virgo.md)
 * [Tools](Tools.md)
 * [Demos](Demos.md)
@@ -167,7 +167,7 @@ $$
 P_j = \frac{f_j }{\sum_i(f_i)}.
 $$
 
-**In case no fraction is specified, the generator is always active, and the generated tracks are added to the particle list all the time.** This feature can be used to study event mixing or the appearance of additional (fake/ghost/clone) tracks.
+**In case no fraction is specified or is set to f=0, the generator is always active, and the generated tracks are added to the particle list all the time.** This feature can be used to study event mixing or the appearance of additional (fake/ghost/clone) tracks. **A fraction set to f<0 skips this channel.**
 
 The generator keyword is one of the following four:
 
@@ -360,6 +360,30 @@ _Example:_
 GEN ;; phsp : f=0.8 : file=parms/ftf_pbp.dat : trig=Lambda0 cc,K_S0 : veto=n0 cc  # add generic channels; trigger Lambda0 and K_S0 and veto neutrons 
 ```
 
+#### phsp - Particle output ordering
+
+The generated particles are stored in the `TTree nmc`, that will also be saved to the output file if the according option (`nmc=1`) is set. The particles components of one reaction are each saved as `std::vector<double/int>` as single `TTree` entry. The index for each particle inside the `std::vector` is fixed by the given decay tree for that reaction and follows the ordering principle of `EvtGen`. First, all decay products of the current decay level are stored, followed by the decay products of all non-final state particles on that decay level recursively. 
+
+As an example, consider the decay
+
+```
+ pbarp -> B+ B- ; B- -> anti-D0 rho- ; anti-D0 -> K- K+ ; rho- -> pi- pi0 ; pi0 -> gamma gamma; B+ -> J/psi K+; J/psi -> mu+ mu-
+```
+This results in the particle indices (do not be confused by the order of the sub-decays, B- before B+, in the decay definition):
+
+| index | particle | index | particle |
+|-------|----------|-------|----------|
+|   0   | pbarp    |   9   | K-       |
+|   1   | B+       |  10   | K+       |
+|   2   | B-       |  11   | pi0      |
+|   3   | J/psi    |  12   | gamma    |
+|   4   | K+       |  13   | gamma    |
+|   5   | mu+      |  14   | pi0      |
+|   6   | mu-      |  15   | pi-      |
+|   7   | anti-D0  |  16   | gamma    |
+|   8   | rho-     |  17   | gamma    |
+
+
 ## Detector Basics
 [Back to TOC](#table-of-contents)
 
@@ -378,7 +402,7 @@ The acceptance basically reflects the spatial angle covered by the (active) dete
 * `phi = <phi_min>,<phi_max>`: phi range acceptance \[deg\]
 * `dist = <dist>`: distance `<dist>` in \[cm\] (optional)
 * `wall`: flag to indicate vertical detector orientation (disc)
-* `wall = <width>,<height>[,<width hole>,<height hole>,<shift x>,<shift y>]`: definition of a vertically oriented rectangular detector with size `<width>,<height>` \[cm\] (to both sides) and an optional hole (`<width hole>,<height hole>`) and shift (`<shift x>,<shift y>`)
+* `wall = <width>,<height>[,<width hole>,<height hole>,<shift x>,<shift y>,<rot x>,<rot y>]`: definition of a vertically oriented rectangular detector with size `<width>,<height>` \[cm\] (to both sides), an optional hole (`<width hole>,<height hole>`), center shift (`<shift x>,<shift y>`) and rotation about the x-axis/y-axis (`<rot x>,<rot y>`) (in that order, keeping the horizonal edges parallel to x-z-plane)
 * `acc = <function>`: acceptance function as `TFormula` depending on track parameters (p = `[p]`, theta = `[tht]`, phi = `[phi]`, pt = `[pt]`), the tracks true origin (x = `[x]`, y = `[y]`, z = `[z]`, sqrt(x2+y2) = `[r]`), and/or the particles mass (`[m]`)
 * `accmap = <file name>,<hist name>`: acceptance map given as a histogram `<hist name>` read from the file `<file name>`.
 
@@ -390,17 +414,18 @@ depending on how the acceptance is specified. The following possibilities are av
     TRK ;; tht=20,140 : phi=0,180 : ...  
     ```
 
-* **Angular coverage with distance and orientation**. In order to improve the accuracy for displaced vertices it is possible to specify in addition to the angular coverage a distance by parameter `dist` in \[cm] to the detector surface. As default the assumed shape is a barrel around the z-axis. If setting the flag `wall`, the detector surface is interpreted as a forward (maximum `tht`\<90°) or backward (minimum `tht`>90°) wall or disc (partition, if phi range is less than 360°). The theta range allows to define a whole in the detector around the beam axis. _In case of displaced origins, a particle can only be detected, if the origin is within the detector, so no hits from the outside towards inside are accepted._
+* **Angular coverage with distance and orientation**. In order to improve the accuracy for displaced vertices it is possible to specify in addition to the angular coverage a distance by parameter `dist` in \[cm] between the interaction point and the detector surface. As default the assumed shape is a barrel around the z-axis. If setting the flag `wall`, the detector surface is interpreted as a forward (maximum `tht`\<90°) or backward (minimum `tht`>90°) wall or disc (partition, if phi range is less than 360°). The theta range allows to define a whole in the detector around the beam axis. _In case of displaced origins and a barrel shape, a particle can only be detected, if the origin is within the detector, so no hits from the outside towards inside are accepted._
 
     ```
     TRK ;; tht=20,140 : phi=0,180    : dist=50 : ...          # cylinder shaped detector with radius r=50cm covering the upper hemisphere
     TRK ;; tht=10,30  : phi=-180,180 : dist=100 : wall : ...  # forward disc shaped detector in 1m distance to the IP
     ```
 
-* **Rectangular wall shape detector**. As third option it is possible to specify a rectangular shaped forward or backward detector perpendicular to the z-axis with optional hole and shifted in x,y-direction away from the z-axis. In that case, instead of using `wall` as pure flag, parameter values can be specified as `wall = <width>,<height>[,<width hole>,<height hole>,<shift x>,<shift y>]`. The parameters `<width>`, `<height>`,`<width_hole>`, and `<height_hole>` represent the width (along x-axis) and height (along y-axis) of the detector/hole to either side. _In case of displaced origins, a particle can only be detected, if the origin is within the detector, so no hits from the outside towards inside are accepted._
+* **Rectangular wall shape detector**. As third option it is possible to specify a rectangular shaped forward or backward detector perpendicular to the z-axis with optional hole and shifted in x,y-direction away from the z-axis. In that case, instead of using `wall` as pure flag, parameter values can be specified as `wall = <width>,<height>[,<width hole>,<height hole>,<shift x>,<shift y>,<rot x>,<rot y>]`. The parameters `<width>`, `<height>`,`<width_hole>`, and `<height_hole>` represent the width (along x-axis) and height (along y-axis) of the detector/hole to either side. In addition the detector plane can be tilted/rotated about the x-axis and y-axis by `<rot x>,<rot y>`.
 
     ```
-    TRK ;; name = trk1 : dist=100  : wall=70,50,20,15   # forward wall center (with rectangular hole, no xy-shift)
+    TRK ;; name = trk1 : dist=100  : wall=70,50,20,15              # forward wall center (with rectangular hole, no xy-shift)
+    TRK ;; name = trk2 : dist=50   : wall=60,40, 0, 0,50, 0, 0,45  # 45° y-rotated wall with x-shifted center
     ```
 
 * **Function for acceptance**. Another way to define the acceptance is to use a `TFormula` like expression depending on the track-parameters (p = `[p]`, theta = `[tht]`, phi = `[phi]`, pt = `[pt]`), the tracks true origin (x = `[x]`, y = `[y]`, z = `[z]`, sqrt(x2+y2) = `[r]`), and/or the particles mass (`[m]`).
@@ -485,7 +510,7 @@ The setup of PID detectors is a bit more complicated simply due to the fact, tha
 The default approach to model the response of a PID detector is to provide a set of mass (= particle) dependent expectations values and corresponding resolutions for the measured quantity, assuming, that the likelihood of the measurement has Gaussian shape. With this information the current "measurement" is generated as a random value from the likelihood for the true particle type, and the evaluate all likelihoods at this concrete position to determine either chi2 or the function value itself for each particle hypothesis. In case the assumption of a Gaussian likelihood is completely unjustified, it is also possible to provide the (more realistic) likelihoods as a histogram for each particle type. The available parameters are
 
 * `mres = <d_e> [,<d_mu>,<d_pi>,<d_k>,<d_p>]`: mass resolutions for the five particle species e, mu, pi, K, p; if only one value is give, it is assumed for all particle types; the resolution can be absolute or relative, depending on the flag `relres` / `absres`
-* `pidexp = <function>`: expectation value for the measured PID quantity as a `TFormula` like function depending on the track parameters (p = `[p]`, theta = `[tht]`, phi = `[phi]`) and the particles mass (`[m]`)
+* `pidexp = <function>`: expectation value for the measured PID quantity as a `TFormula` like function depending on the track parameters (see below for a complete list)
 * `pidres = <expression>`: resolution for the expectation value, either a constant or function like `pidexp` above; the resolution can be absolute or relative, depending on the flag `relres` / `absres`
 * `pidthr = <expression>`: momentum threshold for the detector, either a constant or function like `pidexp` above
 * `pidmap = <file name>,<hist name>`: five 3D histograms `<hist name>_<particle>` (`<particle>` = `e`, `mu`, `pi`, `K`, `p`) with axis (x=p, y=theta, z=phi) from file `<file name>` providing the expectation values as bin contents, the resolutions as bin errors
@@ -493,6 +518,16 @@ The default approach to model the response of a PID detector is to provide a set
 * `relres`/`absres`: set, whether resolution(`pidres`) is relativ (`relres`) or absolute (`absres`)
 * arbitrary parameters used by `pidexp`, `pidres` and `pidthr` for parametrizations 
 * keywords for detector templates
+
+The particle related variables, that can be used inside the formulae are:
+* `[p]` : momentum magnitude $p$ [GeV/c]
+* `[tht]` : polar angle $\theta$ at origin [rad]
+* `[phi]` : azimuth angle $\phi$ at origin [rad]
+* `[m]` : particle mass $m$ [GeV/c²]
+* `[q]` : electrical charge $q$ of particle [e] (units of elementary charge)
+* `[path]` : path length $L$ between origin and detector hit position [cm]
+* `[htht]` : polar angle $\theta_h$ at hit position [rad]
+* `[hphi]` : azimuth angle $\phi_h$ at hit position [rad]
 
 The different methods for setting up PID detectors are
 
